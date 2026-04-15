@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "WHOOP.RU",
+    "slug": "whoop-ru",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "whoopru",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a0a"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.whoopru.app",
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "WHOOP.RU читает ваши данные о здоровье (ЧСС, ВСР, сон) для расчёта Recovery Score и персональных рекомендаций.",
+        "NSHealthUpdateUsageDescription": "WHOOP.RU может записывать тренировки для расчёта Strain Score.",
+        "UIBackgroundModes": ["fetch", "remote-notification"]
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true,
+        "com.apple.developer.healthkit.background-delivery": true
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "sounds": [],
+          "icon": "./assets/notification-icon.png",
+          "color": "#1a56db"
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "your-eas-project-id"
+      }
+    }
+  }
+}

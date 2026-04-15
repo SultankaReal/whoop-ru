@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Auth
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  appleUserId  String?  @unique @map("apple_user_id")
+  clerkId      String?  @unique @map("clerk_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  profile          UserProfile?
+  healthSamples    HealthSample[]
+  dailyScores      DailyScore[]
+  baselines        UserBaseline[]
+  subscriptions    Subscription[]
+  coachingMessages CoachingMessage[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique @map("user_id")
+  age       Int?
+  sex       String?  // "male" | "female" | "other"
+  sportType String?  @map("sport_type") // "runner" | "cyclist" | "strength" | "general"
+  timezone  String   @default("Europe/Moscow")
+  maxHr     Int?     @map("max_hr")     // beats/min, derived or set manually
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+// ─────────────────────────────────────────────
+// Health Data
+// ─────────────────────────────────────────────
+
+model HealthSample {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  type        String   // "hrv" | "rhr" | "sleep_stage" | "spo2" | "resp_rate" | "workout_hr" | "steps"
+  value       Float
+  unit        String?  // "ms" | "bpm" | "%" | "breaths/min"
+  source      String?  // "apple_watch" | "garmin" | "polar" | "manual"
+  metadata    Json?    // e.g. { sleepStage: "deep" } for sleep_stage samples
+  recordedAt  DateTime @map("recorded_at")
+  syncedAt    DateTime @default(now()) @map("synced_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, recordedAt])
+  @@index([userId, recordedAt])
+  @@map("health_samples")
+}
+
+// ─────────────────────────────────────────────
+// Computed Scores
+// ─────────────────────────────────────────────
+
+model DailyScore {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  date        DateTime @db.Date
+  recovery    Float?   // 0–100
+  strain      Float?   // 0–21
+  sleep       Float?   // 0–100
+  computedAt  DateTime @default(now()) @map("computed_at")
+
+  // Score components for transparency
+  recoveryComponents Json? @map("recovery_components")
+  sleepComponents    Json? @map("sleep_components")
+  strainComponents   Json? @map("strain_components")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("daily_scores")
+}
+
+model UserBaseline {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  metricType  String   @map("metric_type") // "hrv" | "rhr" | "resp_rate" | "spo2"
+  p25         Float
+  p50         Float    // primary baseline (median)
+  p75         Float
+  sampleCount Int      @default(0) @map("sample_count")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, metricType])
+  @@map("user_baselines")
+}
+
+// ─────────────────────────────────────────────
+// Subscriptions
+// ─────────────────────────────────────────────
+
+model Subscription {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  tier          String    @default("free") // "free" | "pro"
+  platform      String    @default("ios")  // "ios" | "android" | "web"
+  storeProductId String?  @map("store_product_id") // e.g. "com.whoopru.pro.monthly"
+  storeTxId     String?   @unique @map("store_tx_id")
+  status        String    @default("active") // "active" | "cancelled" | "expired" | "grace_period"
+  currentPeriodStart DateTime? @map("current_period_start")
+  expiresAt     DateTime? @map("expires_at")
+  cancelledAt   DateTime? @map("cancelled_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("subscriptions")
+}
+
+// ─────────────────────────────────────────────
+// AI Coaching
+// ─────────────────────────────────────────────
+
+model CoachingMessage {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  date          DateTime @db.Date
+  message       String   // 1–2 sentences coaching tip (Russian)
+  scoreSnapshot Json     @map("score_snapshot") // { recovery, strain, sleep } at time of generation
+  model         String   @default("claude-sonnet-4-6")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("coaching_messages")
+}

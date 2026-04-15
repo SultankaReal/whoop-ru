@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "command": "bash -c '\nDIR=\"myinsights\"\nINDEX=\"myinsights/1nsights.md\"\nCLAUDE=\"CLAUDE.md\"\n\nif [ -d \"$DIR\" ] && (git diff --name-only -- \"$DIR\" 2>/dev/null | grep -q . || git diff --name-only --cached -- \"$DIR\" 2>/dev/null | grep -q . || git ls-files --others --exclude-standard -- \"$DIR\" 2>/dev/null | grep -q .); then\n  if ! grep -q \"myinsights\" \"$CLAUDE\" 2>/dev/null; then\n    printf \"\\n## 🔍 Development Insights (живая база знаний)\\nIndex: [myinsights/1nsights.md](myinsights/1nsights.md) — check here FIRST before debugging.\\n\" >> \"$CLAUDE\"\n    git add \"$CLAUDE\"\n    echo \"📌 myinsights/ reference added to CLAUDE.md\"\n  fi\n  git add \"$DIR\"\n  git commit -m \"docs(insights): update knowledge base\"\n  echo \"✅ myinsights/ auto-committed\"\nfi\n'"
+      },
+      {
+        "matcher": "",
+        "command": "bash -c 'if [ -f \".claude/feature-roadmap.json\" ] && git diff --name-only -- \".claude/feature-roadmap.json\" 2>/dev/null | grep -q .; then git add .claude/feature-roadmap.json && git commit -m \"docs(roadmap): update feature status\" && echo \"✅ feature-roadmap.json auto-committed\"; fi'"
+      },
+      {
+        "matcher": "",
+        "command": "bash -c 'if [ -d \"docs/plans\" ] && (git diff --name-only -- \"docs/plans\" 2>/dev/null | grep -q . || git ls-files --others --exclude-standard -- \"docs/plans\" 2>/dev/null | grep -q .); then git add docs/plans && git commit -m \"docs(plans): update implementation plans\" && echo \"✅ docs/plans auto-committed\"; fi'"
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "",
+        "command": "python3 .claude/hooks/feature-context.py"
+      }
+    ]
+  }
+}
