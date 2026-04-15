@@ -45,3 +45,6 @@ packages/db/prisma/migrations/*.sql
 
 # Test coverage
 coverage
+
+# Claude Code local settings
+.claude/settings.json
